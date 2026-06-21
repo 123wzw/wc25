@@ -1,0 +1,45 @@
+version: "3.9"
+
+services:
+  backend:
+    build: ./backend
+    container_name: audit-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./backend:/app
+      - sandbox-shared:/sandbox-shared
+    environment:
+      - ENV=production
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - LLM_MODEL_A=qwen2.5-coder:7b
+      - LLM_MODEL_B=deepseek-coder-v2:16b
+      - SANDBOX_NETWORK=audit-sandbox-net
+      - SANDBOX_IMAGE=audit-python-sandbox:latest
+      - REPORT_OUTPUT_DIR=/sandbox-shared/reports
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    privileged: true
+    networks:
+      - audit-net
+
+  frontend:
+    build: ./frontend
+    container_name: audit-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - audit-net
+
+volumes:
+  sandbox-shared:
+
+networks:
+  audit-net:
+    driver: bridge
+  audit-sandbox-net:
+    driver: bridge
+    internal: true
